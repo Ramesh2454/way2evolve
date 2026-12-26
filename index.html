@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="morning" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Way2Evolve — Personal Reflection Journal. A zero-backend, Liquid Crystal morning and evening reflection journal designed for intentional growth and RAG-friendly export." />
+  <title>Way2Evolve — Personal Reflection Journal</title>
+
+  <!-- Typography: Inter with system-ui fallback -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- jsPDF via CDN for on-demand RAG-friendly PDF export -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- Ambient Drifting Gradient Orbs -->
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="ambient-noise"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="glass-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3c.5 4.5 4 8 8.5 8.5-4.5.5-8 4-8.5 8.5-.5-4.5-4-8-8.5-8.5C8 11 11.5 7.5 12 3Z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Way2Evolve</h1>
+          <p class="brand-subtitle">Personal Reflection Journal</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="themeToggleBtn" type="button" class="glass-btn glass-btn-icon" aria-label="Toggle light or dark crystal theme" title="Toggle Light / Dark Theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
+          </svg>
+        </button>
+
+        <button id="openPdfModalBtn" type="button" class="glass-btn glass-btn-primary-subtle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Download PDF</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Reflection Composer Card -->
+      <section class="glass-card composer-card" aria-labelledby="composerHeading">
+        <div class="composer-top">
+          <div class="composer-intro">
+            <h2 id="composerHeading" class="section-title">Daily Reflection</h2>
+            <p class="section-quote">This is not a productivity log. This is a conversation with yourself — captured for future intelligence.</p>
+          </div>
+
+          <!-- Segmented Pill Toggle: Morning / Evening -->
+          <div class="segmented-control" role="tablist" aria-label="Reflection Mode">
+            <div class="segmented-indicator" aria-hidden="true"></div>
+            <button
+              id="tabMorning"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              class="segmented-btn active"
+              data-mode="morning"
+            >
+              <span class="mode-dot mode-dot-morning" aria-hidden="true"></span>
+              Morning Reflection
+            </button>
+            <button
+              id="tabEvening"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              class="segmented-btn"
+              data-mode="evening"
+            >
+              <span class="mode-dot mode-dot-evening" aria-hidden="true"></span>
+              Evening Reflection
+            </button>
+          </div>
+        </div>
+
+        <!-- Date & Metadata Bar -->
+        <div class="meta-bar">
+          <div class="date-picker-wrap">
+            <label for="entryDate" class="meta-label">Entry Date</label>
+            <input id="entryDate" type="date" class="glass-input date-input" />
+          </div>
+          <div class="meta-status">
+            <span id="liveTimestamp" class="timestamp-pill"></span>
+            <span id="editingBadge" class="editing-badge hidden">
+              Editing existing entry
+              <button id="cancelEditBtn" type="button" class="link-btn">Cancel</button>
+            </span>
+          </div>
+        </div>
+
+        <!-- Reflection Form -->
+        <form id="reflectionForm" novalidate>
+          <!-- Mood Selector (1-5 Crystal Pills) -->
+          <div class="field-group mood-group">
+            <label id="moodLabel" class="field-label">Energy &amp; Mood (1–5)</label>
+            <div class="mood-pills" role="radiogroup" aria-labelledby="moodLabel">
+              <button type="button" class="mood-pill" data-mood="1" role="radio" aria-checked="false">
+                <span class="mood-num">1</span>
+                <span class="mood-text">Drained</span>
+              </button>
+              <button type="button" class="mood-pill" data-mood="2" role="radio" aria-checked="false">
+                <span class="mood-num">2</span>
+                <span class="mood-text">Low</span>
+              </button>
+              <button type="button" class="mood-pill active" data-mood="3" role="radio" aria-checked="true">
+                <span class="mood-num">3</span>
+                <span class="mood-text">Steady</span>
+              </button>
+              <button type="button" class="mood-pill" data-mood="4" role="radio" aria-checked="false">
+                <span class="mood-num">4</span>
+                <span class="mood-text">Focused</span>
+              </button>
+              <button type="button" class="mood-pill" data-mood="5" role="radio" aria-checked="false">
+                <span class="mood-num">5</span>
+                <span class="mood-text">Radiant</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- MORNING FIELDS -->
+          <div id="morningFields" class="mode-fields">
+            <div class="field-group">
+              <label for="m_intentions" class="field-label">Intention / Top 3 Priorities for today</label>
+              <textarea
+                id="m_intentions"
+                name="intentions"
+                class="glass-textarea"
+                rows="3"
+                placeholder="1. Deep work on...&#10;2. ...&#10;3. ..."
+              ></textarea>
+            </div>
+
+            <div class="field-grid-2">
+              <div class="field-group">
+                <label for="m_gratitude" class="field-label">What I am grateful for / excited about</label>
+                <textarea
+                  id="m_gratitude"
+                  name="gratitude"
+                  class="glass-textarea"
+                  rows="3"
+                  placeholder="Moments, people, or ideas bringing energy today..."
+                ></textarea>
+              </div>
+
+              <div class="field-group">
+                <label for="m_friction" class="field-label">Potential friction or obstacle to watch out for</label>
+                <textarea
+                  id="m_friction"
+                  name="friction"
+                  class="glass-textarea"
+                  rows="3"
+                  placeholder="Distractions, energy dips, or resistance to anticipate..."
+                ></textarea>
+              </div>
+            </div>
+
+            <!-- Morning Behavioral Science Layer (Prospective Priming M1 - M6) -->
+            <div class="narrative-layer">
+              <div class="narrative-header">
+                <div>
+                  <h3 class="narrative-title">Morning Behavioral Priming (M1–M6)</h3>
+                  <p class="narrative-subtitle">Prospective framing, implementation intentions (If–Then plans), and pre-commitment before the day begins.</p>
+                </div>
+                <div class="narrative-controls">
+                  <span id="morningProgress" class="progress-badge">0 / 6 answered</span>
+                  <button id="toggleMorningAccordionsBtn" type="button" class="glass-btn glass-btn-sm">Expand All</button>
+                </div>
+              </div>
+
+              <div id="morningAccordions" class="accordion-stack">
+                <!-- Populated dynamically from MORNING_QUESTIONNAIRE_SECTIONS in app.js -->
+              </div>
+            </div>
+          </div>
+
+          <!-- EVENING FIELDS -->
+          <div id="eveningFields" class="mode-fields hidden">
+            <div class="field-grid-2">
+              <div class="field-group">
+                <label for="e_wins" class="field-label">Key wins &amp; progress today</label>
+                <textarea
+                  id="e_wins"
+                  name="wins"
+                  class="glass-textarea"
+                  rows="3"
+                  placeholder="What moved forward today, big or small..."
+                ></textarea>
+              </div>
+
+              <div class="field-group">
+                <label for="e_lessons" class="field-label">What drained my energy / lessons learned</label>
+                <textarea
+                  id="e_lessons"
+                  name="lessons"
+                  class="glass-textarea"
+                  rows="3"
+                  placeholder="Energy leaks, friction points, and insights..."
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="e_openLoop" class="field-label">Open loop / note to carry into tomorrow</label>
+              <textarea
+                id="e_openLoop"
+                name="openLoop"
+                class="glass-textarea"
+                rows="2"
+                placeholder="One clear thread or reminder for tomorrow morning..."
+              ></textarea>
+            </div>
+
+            <!-- Deep Narrative Questionnaire (Way2Evolve Q1 - Q15) -->
+            <div class="narrative-layer">
+              <div class="narrative-header">
+                <div>
+                  <h3 class="narrative-title">Evening Retrospective Audit (Q1–Q15)</h3>
+                  <p class="narrative-subtitle">Metacognitive review, dopamine &amp; narrative honesty, and pattern extraction across 7 life dimensions.</p>
+                </div>
+                <div class="narrative-controls">
+                  <span id="narrativeProgress" class="progress-badge">0 / 15 answered</span>
+                  <button id="toggleAllAccordionsBtn" type="button" class="glass-btn glass-btn-sm">Expand All</button>
+                </div>
+              </div>
+
+              <div id="narrativeAccordions" class="accordion-stack">
+                <!-- Populated dynamically from QUESTIONNAIRE_SECTIONS in app.js -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Tag Chips -->
+          <div class="field-group tags-group">
+            <div class="tags-header">
+              <label class="field-label">Tags <span class="label-hint">(for RAG retrieval &amp; filtering)</span></label>
+              <div class="custom-tag-wrap">
+                <input id="customTagInput" type="text" class="glass-input custom-tag-input" placeholder="+ Add custom tag" maxlength="24" />
+                <button id="addCustomTagBtn" type="button" class="glass-btn glass-btn-sm">Add</button>
+              </div>
+            </div>
+            <div id="tagChipsContainer" class="tag-chips" role="group" aria-label="Reflection Tags">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Save Action -->
+          <div class="composer-footer">
+            <button id="clearFormBtn" type="button" class="glass-btn glass-btn-ghost">Clear</button>
+            <button id="saveReflectionBtn" type="submit" class="glass-btn glass-btn-save">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+              </svg>
+              <span id="saveBtnLabel">Save Reflection</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Journal Timeline Section -->
+      <section class="timeline-section" aria-labelledby="timelineHeading">
+        <div class="glass-card timeline-toolbar">
+          <div class="toolbar-left">
+            <h2 id="timelineHeading" class="section-title">Journal Timeline</h2>
+            <span id="entryCountBadge" class="count-badge">0 entries</span>
+          </div>
+
+          <div class="toolbar-controls">
+            <div class="search-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input id="searchInput" type="search" class="glass-input search-input" placeholder="Search reflections, tags, Q1–Q15..." aria-label="Search journal entries" />
+            </div>
+
+            <div class="filter-pills" role="group" aria-label="Filter entries by type">
+              <button type="button" class="filter-pill active" data-filter="all">All</button>
+              <button type="button" class="filter-pill" data-filter="morning">Morning</button>
+              <button type="button" class="filter-pill" data-filter="evening">Evening</button>
+            </div>
+
+            <div class="backup-actions">
+              <button id="backupJsonBtn" type="button" class="glass-btn glass-btn-sm" title="Export all entries as JSON backup">
+                Backup JSON
+              </button>
+              <label for="restoreJsonInput" class="glass-btn glass-btn-sm restore-label" title="Restore entries from JSON backup">
+                Restore JSON
+                <input id="restoreJsonInput" type="file" accept="application/json,.json" class="sr-only" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div id="timelineContainer" class="timeline-container">
+          <!-- Grouped date rows rendered dynamically -->
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>Way2Evolve — Local-first Personal Reflection Journal. Data stays in your browser's <code>localStorage</code>.</p>
+    </footer>
+  </div>
+
+  <!-- PDF Export Modal -->
+  <div id="pdfModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pdfModalTitle">
+    <div class="glass-card modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="pdfModalTitle" class="modal-title">Export RAG-Friendly PDF</h3>
+          <p class="modal-subtitle">Formatted with clean structured headings for NotebookLM &amp; LLM ingestion.</p>
+        </div>
+        <button id="closePdfModalBtn" type="button" class="glass-btn glass-btn-icon" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="pdf-range-options" role="radiogroup" aria-label="PDF Export Range">
+          <label class="range-option">
+            <input type="radio" name="pdfRange" value="all" checked />
+            <span class="range-card">
+              <strong>All Entries</strong>
+              <small>Complete reflection archive</small>
+            </span>
+          </label>
+          <label class="range-option">
+            <input type="radio" name="pdfRange" value="7days" />
+            <span class="range-card">
+              <strong>Last 7 Days</strong>
+              <small>Weekly review &amp; patterns</small>
+            </span>
+          </label>
+          <label class="range-option">
+            <input type="radio" name="pdfRange" value="custom" />
+            <span class="range-card">
+              <strong>Custom Date Range</strong>
+              <small>Pick start &amp; end dates</small>
+            </span>
+          </label>
+        </div>
+
+        <div id="customDateRangeWrap" class="custom-range-grid hidden">
+          <div class="field-group">
+            <label for="pdfStartDate" class="meta-label">Start Date</label>
+            <input id="pdfStartDate" type="date" class="glass-input" />
+          </div>
+          <div class="field-group">
+            <label for="pdfEndDate" class="meta-label">End Date</label>
+            <input id="pdfEndDate" type="date" class="glass-input" />
+          </div>
+        </div>
+
+        <div id="pdfPreviewCount" class="pdf-preview-info"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="cancelPdfBtn" type="button" class="glass-btn glass-btn-ghost">Cancel</button>
+        <button id="confirmPdfExportBtn" type="button" class="glass-btn glass-btn-save">
+          Generate &amp; Download PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>
